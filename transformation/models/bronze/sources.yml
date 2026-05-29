@@ -1,0 +1,67 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: "Raw data loaded from external APIs — no transformations applied."
+    tables:
+      - name: raw_products
+        description: "Product catalog from FakeStoreAPI"
+        columns:
+          - name: id
+            tests: [not_null, unique]
+          - name: title
+            tests: [not_null]
+          - name: price
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+                  max_value: 10000
+
+      - name: raw_customers
+        description: "Customer profiles from RandomUser API"
+        columns:
+          - name: customer_id
+            tests: [not_null, unique]
+          - name: email
+            tests: [not_null]
+
+      - name: raw_orders
+        description: "Synthetic e-commerce orders"
+        columns:
+          - name: order_id
+            tests: [not_null, unique]
+          - name: customer_id
+            tests: [not_null]
+          - name: total_amount
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+                  max_value: 100000
+
+      - name: raw_order_items
+        description: "Individual line items within orders"
+        columns:
+          - name: order_item_id
+            tests: [not_null, unique]
+          - name: order_id
+            tests: [not_null]
+
+      - name: raw_exchange_rates
+        description: "Currency exchange rates"
+        columns:
+          - name: target_currency
+            tests: [not_null]
+          - name: rate
+            tests:
+              - not_null
+              - dbt_expectations.expect_column_values_to_be_between:
+                  min_value: 0
+
+      - name: raw_countries
+        description: "Country metadata from REST Countries API"
+        columns:
+          - name: country_code_2
+            tests: [not_null, unique]

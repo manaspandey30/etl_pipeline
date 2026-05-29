@@ -1,0 +1,12 @@
+ecommerce_etl:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/ecommerce.duckdb') }}"
+      threads: 4
+
+    prod:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/ecommerce.duckdb') }}"
+      threads: 8

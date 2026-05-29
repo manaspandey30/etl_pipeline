@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: "Order fact table with USD normalization via live exchange rates"
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests: [not_null]
+      - name: total_amount_usd
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: status
+        tests:
+          - accepted_values:
+              values: ["pending", "processing", "shipped", "delivered", "cancelled", "refunded"]
+
+  - name: dim_customers
+    description: "Customer dimension enriched with country/region metadata"
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: email
+        tests: [not_null]
+
+  - name: dim_products
+    description: "Product dimension with pricing and popularity tiers"
+    columns:
+      - name: product_id
+        tests: [not_null, unique]
+      - name: price_tier
+        tests:
+          - accepted_values:
+              values: ["budget", "mid_range", "premium", "luxury"]
+
+  - name: mart_daily_revenue
+    description: "Daily revenue aggregation with 7-day rolling average"
+    columns:
+      - name: date
+        tests: [not_null, unique]
+      - name: gross_revenue_usd
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: mart_customer_lifetime_value
+    description: "Customer LTV with RFM segmentation"
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: rfm_segment
+        tests:
+          - accepted_values:
+              values: ["champions", "loyal", "new_customers", "at_risk", "lost", "potential_loyalist", "no_orders"]
+
+  - name: mart_product_performance
+    description: "Product-level revenue and sales metrics"
+    columns:
+      - name: product_id
+        tests: [not_null, unique]
