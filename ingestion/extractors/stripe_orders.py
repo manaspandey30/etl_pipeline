@@ -278,26 +278,13 @@ def extract_stripe_orders(limit: int = 500) -> list[dict[str, Any]]:
     orders: list[dict[str, Any]] = []
     last_id: str | None = None
 
-    while len(orders) < limit:
-        batch_size = min(100, limit - len(orders))
-        params: dict[str, Any] = {"limit": batch_size}
-        if last_id:
-            params["starting_after"] = last_id
-
-        response = stripe.PaymentIntent.list(**params)
-        pis = response.get("data", [])
-        if not pis:
+    for pi in stripe.PaymentIntent.list(limit=100).auto_paging_iter():
+        if len(orders) >= limit:
             break
-
-        for pi in pis:
-            try:
-                orders.append(_map_payment_intent(pi))
-            except Exception as exc:  # noqa: BLE001
-                log.warning("stripe.map.skip", pi_id=pi.get("id"), error=str(exc))
-
-        if not response.get("has_more"):
-            break
-        last_id = pis[-1]["id"]
+        try:
+            orders.append(_map_payment_intent(pi.to_dict()))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("stripe.map.skip", pi_id=pi.id, error=str(exc))
 
     log.info("stripe.extract.done", orders=len(orders))
     return orders
